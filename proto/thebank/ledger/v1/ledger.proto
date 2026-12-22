@@ -1,0 +1,89 @@
+syntax = "proto3";
+
+package thebank.ledger.v1;
+
+import "google/protobuf/timestamp.proto";
+import "thebank/money/v1/money.proto";
+
+service LedgerService {
+  rpc Onboard(OnboardRequest) returns (OnboardResponse);
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse);
+  rpc Transfer(TransferRequest) returns (TransferResponse);
+  rpc ListActivity(ListActivityRequest) returns (ListActivityResponse);
+}
+
+message Account {
+  string user_id = 1;
+  thebank.money.v1.Money balance = 2;
+  thebank.money.v1.Money overdraft_limit = 3;
+}
+
+message OnboardRequest {
+  string user_id = 1;
+}
+
+message OnboardResponse {
+  Account account = 1;
+}
+
+message GetAccountRequest {
+  string user_id = 1;
+  string currency = 2;
+}
+
+message GetAccountResponse {
+  Account account = 1;
+}
+
+message TransferRequest {
+  string transfer_id = 1;
+  string from_user_id = 2;
+  string to_user_id = 3;
+  thebank.money.v1.Money amount = 4;
+}
+
+message TransferResponse {
+  string entry_id = 1;
+  google.protobuf.Timestamp created_at = 2;
+}
+
+message ListActivityRequest {
+  string user_id = 1;
+  string currency = 2;
+  int64 before_posting_id = 3;
+  int32 limit = 4;
+}
+
+message ListActivityResponse {
+  repeated ActivityItem items = 1;
+}
+
+message ActivityItem {
+  int64 posting_id = 1;
+  string entry_id = 2;
+  EntryKind kind = 3;
+  string transfer_id = 4;
+  thebank.money.v1.Money amount = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+enum EntryKind {
+  ENTRY_KIND_UNSPECIFIED = 0;
+  ENTRY_KIND_ISSUANCE = 1;
+  ENTRY_KIND_TRANSFER = 2;
+}
+
+message ErrorDetail {
+  ErrorReason reason = 1;
+}
+
+enum ErrorReason {
+  ERROR_REASON_UNSPECIFIED = 0;
+  ERROR_REASON_INVALID_ID = 1;
+  ERROR_REASON_INVALID_AMOUNT = 2;
+  ERROR_REASON_INVALID_LIMIT = 3;
+  ERROR_REASON_SAME_ACCOUNT = 4;
+  ERROR_REASON_ACCOUNT_NOT_FOUND = 5;
+  ERROR_REASON_INSUFFICIENT_FUNDS = 6;
+  ERROR_REASON_TRANSFER_ID_CONFLICT = 7;
+}
