@@ -1,0 +1,40 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  proto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
+        with:
+          version: 1.75.0
+          setup_only: true
+      - name: Lint
+        run: |
+          buf lint
+          buf format --diff --exit-code
+      - name: Generated code is up to date
+        run: |
+          buf generate
+          git add --all
+          git diff --cached --exit-code
+      - name: No breaking changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          if git cat-file -e "$BASE:buf.yaml" 2>/dev/null; then
+            buf breaking --against ".git#ref=$BASE"
+          fi
+  go:
+    uses: danilgugu/the-bank-ci/.github/workflows/go.yml@v1
+    secrets: inherit
